@@ -1,0 +1,43 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Playwright output
+.playwright/
+
+# Auth state (login sessions, cookies)
+.auth/
+
+# Environment variables
+.env
+.env.local
+
+# TypeScript build output
+dist/
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# User Specific Ignores
+.playwright-mcp/
+helpers/
+references/
+package-lock.json
+package.json
+playwright.config.ts
+rules.md
+SKILL.md
+test_output.txt
