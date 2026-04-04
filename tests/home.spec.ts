@@ -1,6 +1,6 @@
 import { test, expect, devices, Page } from '@playwright/test';
 import { HomePage } from '../pages/HomePage';
-import { expectedText } from '../helpers/testData';
+import { expectedText, categories } from '../helpers/testData';
 
 
 
@@ -38,5 +38,14 @@ test.describe.serial('Home page — desktop', () => {
     // The visible text of this button is just "Ship to", but eBay updates
     // the 'aria-label' attribute to contain the selected country.
     await expect(home.shipToButton).toHaveAttribute('aria-label', `Ship to: ${expectedText.shippingCountry}`);
+  });
+
+  // TC-HOME-03
+  test('should navigate to Computers, Tablets & Network Hardware via Shop by category', async () => {
+    await home.navigate();
+    await home.waitForPageLoad();
+    await home.navigateToCategory(categories.computersTabletsNetworkHardware);
+
+    await expect(page).toHaveTitle(expectedText.computersTabletsCategoryTitle);
   });
 });

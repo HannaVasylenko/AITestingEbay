@@ -31,3 +31,20 @@
 
 **Linked test**: `tests/home.spec.ts` → `'should change shipping location to United States'`
 **Status**: Passed
+
+---
+
+## TC-HOME-03
+
+**Summary**: Verify navigating to "Computers, Tablets & Network Hardware" category via "Shop by category" dropdown
+**Priority**: Medium
+**Preconditions**: None
+**Steps**:
+
+1. Open the eBay home page => Browser navigates successfully
+2. Click the "Shop by category" button => The category flyout dropdown opens
+3. Click "Computers, Tablets & Network Hardware" under the Electronics section => Browser navigates to the category page
+4. Check the page title => Title is "Computers, Tablets & Network Hardware | eBay"
+
+**Linked test**: `tests/home.spec.ts` → `'should navigate to Computers, Tablets & Network Hardware via Shop by category'`
+**Status**: Passed

@@ -32,6 +32,8 @@ export class HomePage extends BasePage {
   readonly searchInput: Locator;
   /** Category navigation bar — stable id, simpler than traversing ARIA landmarks. */
   readonly categoryNavBar: Locator;
+  /** "Shop by category" flyout panel — stable class, appears after clicking shopByCategory. */
+  readonly categoryDropdownPanel: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -49,6 +51,7 @@ export class HomePage extends BasePage {
     // CSS — stable ids/classes, simpler than ARIA or XPath for these elements
     this.searchInput = page.locator('input#gh-ac');
     this.categoryNavBar = page.locator('#gh-p-1');
+    this.categoryDropdownPanel = page.locator('.gh-categories__main');
   }
 
   /** Navigate to the eBay home page. */
@@ -63,6 +66,19 @@ export class HomePage extends BasePage {
   async search(term: string): Promise<void> {
     await this.searchInput.fill(term);
     await this.searchButton.click();
+    await this.waitForPageLoad();
+  }
+
+  /**
+   * Open "Shop by category" and click a subcategory link by its visible text.
+   * @param subcategoryName - Exact visible text of the subcategory link (e.g. "Computers, Tablets & Network Hardware").
+   */
+  async navigateToCategory(subcategoryName: string): Promise<void> {
+    await this.shopByCategory.click();
+    await this.waitForLocator(this.categoryDropdownPanel);
+    // XPath — text match inside the flyout panel, reliable across layout changes
+    const subcategoryLink = this.categoryDropdownPanel.locator(`a`, { hasText: subcategoryName });
+    await subcategoryLink.click();
     await this.waitForPageLoad();
   }
 
