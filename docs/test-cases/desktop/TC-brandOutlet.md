@@ -22,3 +22,14 @@
 4. Verify each value contains "Gucci" => Every valid product title contains "Gucci" case-insensitively.
 **Linked test**: `tests/brandOutlet.spec.ts` → `'should filter items by the Gucci brand'`
 **Status**: Passed
+
+## TC-BRANDOUTLET-03
+**Summary**: Verify toggling between Gallery View and List View updates the results layout appropriately.
+**Priority**: Medium
+**Preconditions**: User is on the eBay Brand Outlet page with results actively displaying.
+**Steps**:
+1. Click the "View" menu button => The view layout menu dropdown opens.
+2. Select "Gallery View" => The page reloads and parameters `_dmd=2` appear in URL. The results container updates to grid styling.
+3. Click the "View" menu button again and select "List View" => The page reloads and parameters `_dmd=1` appear in URL. The results container updates to list styling.
+**Linked test**: `tests/brandOutlet.spec.ts` → `'should verify filtering results are displayed correctly in List and Gallery view'`
+**Status**: Passed

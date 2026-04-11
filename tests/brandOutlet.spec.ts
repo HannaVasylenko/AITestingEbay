@@ -55,4 +55,41 @@ test.describe('Brand Outlet — desktop', () => {
     // Expect the failed titles array to be empty, echoing the full list for visibility on failure
     expect(failedTitles, `Full list of extracted titles:\n${JSON.stringify(extractedTitles, null, 2)}\n\nThe following items did not contain "${brands.gucci}":\n${failedTitles.join('\n')}`).toEqual([]);
   });
+
+  // TC-BRANDOUTLET-03
+  test('should verify filtering results are displayed correctly in List and Gallery view', async ({ page }) => {
+    const brandOutlet = new BrandOutletPage(page);
+
+    // Tests run independently, so we navigate directly to the correct starting point
+    await brandOutlet.navigate();
+    
+    // Choose a standard filter so we have a consistent set of results to view
+    await brandOutlet.selectBrandFilter(brands.gucci);
+
+    // Switch to gallery view
+    await brandOutlet.toggleView('Gallery View');
+    
+    // Verify it applied by checking URL parameter
+    await expect(page).toHaveURL(/_dmd=2/);
+
+    // Verify each result item contains the '--gallery' class constraint as requested
+    await brandOutlet.resultListItems.first().waitFor();
+    const galleryItemsCount = await brandOutlet.resultListItems.count();
+    for (let i = 0; i < galleryItemsCount; i++) {
+      await expect(brandOutlet.resultListItems.nth(i)).toHaveClass(/--gallery/); 
+    }
+
+    // Switch to list view
+    await brandOutlet.toggleView('List View');
+    
+    // Verify it applied
+    await expect(page).toHaveURL(/_dmd=1/);
+
+    // Verify each result item contains the '--list' class constraint
+    await brandOutlet.resultListItems.first().waitFor();
+    const listItemsCount = await brandOutlet.resultListItems.count();
+    for (let i = 0; i < listItemsCount; i++) {
+      await expect(brandOutlet.resultListItems.nth(i)).toHaveClass(/--list/); 
+    }
+  });
 });

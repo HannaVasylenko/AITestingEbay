@@ -16,10 +16,14 @@ export class BrandOutletPage extends BasePage {
   readonly brandFilterButton: Locator;
 
   // ── CSS ─────────────────────────────────────────────────────────────────────
+  /** The main container whose class toggles between list(--list) and grid(--grid) formats. */
+  readonly dynamicResultsContainer: Locator;
   /** The main results list container. */
   readonly resultsList: Locator;
   /** Item titles within results. */
   readonly itemTitles: Locator;
+  /** Individual result list items based on user requested locator. */
+  readonly resultListItems: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -29,8 +33,10 @@ export class BrandOutletPage extends BasePage {
     // CSS — Brand filter button in the filter bar
     this.brandFilterButton = page.locator('button.filter-menu-button__button').filter({ hasText: 'Brand' });
     // CSS — results container and item titles
+    this.dynamicResultsContainer = page.locator('ul.brwrvr__item-list').first();
     this.resultsList = page.locator('ul.brwrvr__item-cards, ul.srp-results');
     this.itemTitles = page.locator('h3.bsig__title__text, h3.s-item__title');
+    this.resultListItems = page.locator("//section[contains(@class, 'brw-river')]/ul/li");
   }
 
   /** Navigate directly to the Brand Outlet page. */
@@ -74,5 +80,26 @@ export class BrandOutletPage extends BasePage {
     return rawTitles
       .map(t => t.trim())
       .filter(t => t.length > 0 && !t.includes('Shop on eBay'));
+  }
+
+  /**
+   * Toggles the result layout view between List and Gallery. 
+   * @param viewType The target view label.
+   */
+  async toggleView(viewType: 'List View' | 'Gallery View'): Promise<void> {
+    const viewMenuButton = this.page.locator("button.fake-menu-button__button[aria-label^='View:']").first();
+
+    // Ensure the menu button is visible before interacting
+    await viewMenuButton.waitFor({ state: 'visible', timeout: 10000 });
+    await viewMenuButton.click();
+
+    // Locate the specific active view option in the dropdown and click it
+    const viewOption = this.page.locator('a.fake-menu-button__item').filter({ hasText: viewType }).first();
+    await viewOption.click();
+
+    // The page will trigger a reload to apply the View parameter to the URL
+    await this.waitForPageLoad();
+    // Allow brief time for DOM classes (--grid / --list) to settle
+    await this.page.waitForTimeout(2000);
   }
 }
