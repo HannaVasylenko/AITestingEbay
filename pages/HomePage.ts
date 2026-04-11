@@ -43,7 +43,7 @@ export class HomePage extends BasePage {
     this.shippingModal = page.locator("//span[text()='Set your shipping location']");
     this.dropdown = page.getByRole('button', { name: 'Ship to:' });
     this.modalDoneButton = page.getByRole('button', { name: 'Done' });
-    this.searchButton = page.getByRole('button', { name: 'Search' });
+    this.searchButton = page.locator("#gh-search-btn");
     this.logo = page.getByRole('link', { name: 'eBay Home' });
     this.signIn = page.getByRole('link', { name: 'Sign in' });
     this.shopByCategory = page.getByRole('button', { name: 'Shop by category' });
