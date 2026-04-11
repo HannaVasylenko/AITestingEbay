@@ -23,3 +23,16 @@
 4. Verify that the prices are in ascending order => Each retrieved price is less than or equal to the subsequent price.
 **Linked test**: `tests/search.spec.ts` → `'should verify items are sorted by lowest price first'`
 **Status**: Failed
+
+## TC-SEARCH-03
+**Summary**: Verify search results sorting by highest price.
+**Priority**: Medium
+**Preconditions**: User is on the eBay home page.
+**Steps**:
+1. Search for "iphone 15" on the home page => Navigates to search results page.
+2. Click on the "Sort" dropdown button => The sort menu opens.
+3. Select "Price + Shipping: highest first" from the menu => The page reloads and sorts the results.
+4. Extract all available prices from the items listed => A sequential list of numeric prices is extracted.
+5. Verify that the prices are in descending order => Each retrieved price is greater than or equal to the subsequent price.
+**Linked test**: `tests/search.spec.ts` → `'should verify items are sorted by highest price first'`
+**Status**: Failed

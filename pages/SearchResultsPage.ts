@@ -51,7 +51,7 @@ export class SearchResultsPage extends BasePage {
    */
   async selectSortOption(optionText: string) {
     await this.sortButton.click();
-    await this.page.locator("//li//span[text()='Price + Shipping: lowest first']").click();
+    await this.page.locator(`//li//span[text()='${optionText}']`).click();
 
     // Wait for the results to refresh
     await this.page.waitForLoadState('domcontentloaded');

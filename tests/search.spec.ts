@@ -4,6 +4,8 @@ import { SearchResultsPage } from '../pages/SearchResultsPage';
 import { searchTerms, expectedText } from '../helpers/testData';
 
 test.describe('Search functionality — desktop', () => {
+  // Run tests one after another, but independently (failure won't skip the next test)
+  test.describe.configure({ mode: 'default' });
 
   test('should verify all search results contain the search keyword', async ({ page }) => {
     const home = new HomePage(page);
@@ -11,7 +13,7 @@ test.describe('Search functionality — desktop', () => {
 
     await home.navigate();
     await home.search(searchTerms.iphone15);
-    
+
     const titleLocators = await searchResults.itemTitles.all();
     const failedTitles: string[] = [];
     const extractedTitles: string[] = [];
@@ -33,8 +35,11 @@ test.describe('Search functionality — desktop', () => {
       }
     }
 
-    // Log all extracted titles to terminal for visibility
-    console.log('Extracted titles list:', extractedTitles);
+    // Attach extracted titles to the test report (always visible in test results tab)
+    await test.info().attach('Extracted titles', {
+      body: JSON.stringify(extractedTitles, null, 2),
+      contentType: 'application/json',
+    });
 
     expect(failedTitles, `Full list of extracted titles:\n${JSON.stringify(extractedTitles, null, 2)}\n\nThe following items did not contain "iphone 15":\n${failedTitles.join('\n')}`).toEqual([]);
   });
@@ -49,17 +54,20 @@ test.describe('Search functionality — desktop', () => {
 
     // Now apply sorting
     await searchResults.selectSortOption(expectedText.sortLowestPrice);
-    
+
     const prices = await searchResults.getItemPrices();
-    
+
     // Ensure we actually got some prices
     expect(prices.length).toBeGreaterThan(0);
-    
-    // Log all extracted prices to terminal for visibility
-    console.log('Extracted prices list:', prices);
+
+    // Attach extracted prices to the test report (always visible in test results tab)
+    await test.info().attach('Extracted prices (lowest first)', {
+      body: JSON.stringify(prices, null, 2),
+      contentType: 'application/json',
+    });
 
     const outOfOrderPrices: string[] = [];
-    
+
     // Collect any prices that break the ascending order
     for (let i = 0; i < prices.length - 1; i++) {
       if (prices[i] > prices[i + 1]) {
@@ -69,6 +77,38 @@ test.describe('Search functionality — desktop', () => {
 
     expect(outOfOrderPrices, `Full list of extracted prices:\n${JSON.stringify(prices, null, 2)}\n\nThe following prices were not in ascending order:\n${outOfOrderPrices.join('\n')}`).toEqual([]);
   });
+
+  test('should verify items are sorted by highest price first', async ({ page }) => {
+    const home = new HomePage(page);
+    const searchResults = new SearchResultsPage(page);
+
+    // Because this case runs independently, we need to reach the results page first
+    await home.navigate();
+    await home.search(searchTerms.iphone15);
+
+    // Now apply sorting
+    await searchResults.selectSortOption(expectedText.sortHighestPrice);
+
+    const prices = await searchResults.getItemPrices();
+
+    // Ensure we actually got some prices
+    expect(prices.length).toBeGreaterThan(0);
+
+    // Attach extracted prices to the test report (always visible in test results tab)
+    await test.info().attach('Extracted prices (highest first)', {
+      body: JSON.stringify(prices, null, 2),
+      contentType: 'application/json',
+    });
+
+    const outOfOrderPrices: string[] = [];
+
+    // Collect any prices that break the descending order
+    for (let i = 0; i < prices.length - 1; i++) {
+      if (prices[i] < prices[i + 1]) {
+        outOfOrderPrices.push(`Position ${i} ($${prices[i]}) is less than Position ${i + 1} ($${prices[i + 1]})`);
+      }
+    }
+
+    expect(outOfOrderPrices, `Full list of extracted prices:\n${JSON.stringify(prices, null, 2)}\n\nThe following prices were not in descending order:\n${outOfOrderPrices.join('\n')}`).toEqual([]);
+  });
 });
-
-
