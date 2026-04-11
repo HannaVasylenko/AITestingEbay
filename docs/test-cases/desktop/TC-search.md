@@ -10,7 +10,7 @@
 3. Extract all product titles from the search results list (excluding inline modules like "Other Popular Brands", "Shop on eBay" ad banners, and cleaning up hidden window/tab text) => A list of clean titles is extracted
 4. Verify each value contains "iphone 15" => Every valid product title contains "iphone 15" case-insensitively.
 **Linked test**: `tests/search.spec.ts` → `'should verify all search results contain the search keyword'`
-**Status**: Failed
+**Status**: Passed
 
 ## TC-SEARCH-02
 **Summary**: Verify search results sorting by lowest price.
@@ -22,7 +22,7 @@
 3. Extract all available prices from the items listed => A sequential list of numeric prices is extracted.
 4. Verify that the prices are in ascending order => Each retrieved price is less than or equal to the subsequent price.
 **Linked test**: `tests/search.spec.ts` → `'should verify items are sorted by lowest price first'`
-**Status**: Failed
+**Status**: Passed
 
 ## TC-SEARCH-03
 **Summary**: Verify search results sorting by highest price.
@@ -35,4 +35,4 @@
 4. Extract all available prices from the items listed => A sequential list of numeric prices is extracted.
 5. Verify that the prices are in descending order => Each retrieved price is greater than or equal to the subsequent price.
 **Linked test**: `tests/search.spec.ts` → `'should verify items are sorted by highest price first'`
-**Status**: Failed
+**Status**: Passed

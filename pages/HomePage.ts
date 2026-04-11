@@ -26,6 +26,8 @@ export class HomePage extends BasePage {
   readonly signIn: Locator;
   /** "Shop by category" dropdown trigger button. */
   readonly shopByCategory: Locator;
+  /** "Brand Outlet" link in the top header navigation. */
+  readonly brandOutletLink: Locator;
 
   // ── CSS ─────────────────────────────────────────────────────────────────────
   /** Keyword search input — stable id, shorter than an XPath or ARIA query. */
@@ -47,6 +49,7 @@ export class HomePage extends BasePage {
     this.logo = page.getByRole('link', { name: 'eBay Home' });
     this.signIn = page.getByRole('link', { name: 'Sign in' });
     this.shopByCategory = page.getByRole('button', { name: 'Shop by category' });
+    this.brandOutletLink = page.getByRole('link', { name: 'Brand Outlet' });
 
     // CSS — stable ids/classes, simpler than ARIA or XPath for these elements
     this.searchInput = page.locator('input#gh-ac');
