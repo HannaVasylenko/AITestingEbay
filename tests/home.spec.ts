@@ -1,28 +1,25 @@
-import { test, expect, devices, Page } from '@playwright/test';
+import { test, expect, devices } from '@playwright/test';
 import { HomePage } from '../pages/HomePage';
 import { expectedText, categories } from '../helpers/testData';
 
+test.use({
+  ...devices['Desktop Chrome'],
+  channel: 'chrome',
+  viewport: { width: 1440, height: 900 },
+});
 
-
-// Use .serial to guarantee order and allow sharing the state
-test.describe.serial('Home page — desktop', () => {
-  let page: Page;
-  let home: HomePage;
-
-  // Create one browser context and page for the entire suite
-  test.beforeAll(async ({ browser }) => {
-    page = await browser.newPage();
-    home = new HomePage(page);
-  });
-
-  // Ensure the page gets closed after the tests finish
-  test.afterAll(async () => {
-    await page.close();
-  });
+/**
+ * Home page — desktop
+ *
+ * Tests execute sequentially automatically within a single file.
+ * Each test receives an independent `page` fixture, meaning a failure
+ * in one test does NOT skip the rest, and state doesn't leak.
+ */
+test.describe('Home page — desktop', () => {
 
   // TC-HOME-01
-  test('should load the eBay home page and verify the URL', async () => {
-    // Navigate → Wait → Assert
+  test('should load the eBay home page and verify the URL', async ({ page }) => {
+    const home = new HomePage(page);
     await home.navigate();
     await home.waitForPageLoad();
 
@@ -30,18 +27,24 @@ test.describe.serial('Home page — desktop', () => {
   });
 
   // TC-HOME-02
-  test('should change shipping location to United States', async () => {
-    // We don't need to navigate() again because we are still on the same page
-    // from the previous test!
+  test('should change shipping location to United States', async ({ page }) => {
+    const home = new HomePage(page);
+    await home.navigate();
+    await home.waitForPageLoad();
     await home.changeShippingCountry(expectedText.shippingCountry);
 
-    // The visible text of this button is just "Ship to", but eBay updates
-    // the 'aria-label' attribute to contain the selected country.
-    await expect(home.shipToButton).toHaveAttribute('aria-label', `Ship to: ${expectedText.shippingCountry}`);
+    // eBay updates the aria-label attribute (not visible text) to reflect the selected country.
+    // Extended timeout covers the async location API round-trip on slow CI.
+    await expect(home.shipToButton).toHaveAttribute(
+      'aria-label',
+      `Ship to: ${expectedText.shippingCountry}`,
+      { timeout: 15_000 }
+    );
   });
 
   // TC-HOME-03
-  test('should navigate to Computers, Tablets & Network Hardware via Shop by category', async () => {
+  test('should navigate to Computers, Tablets & Network Hardware via Shop by category', async ({ page }) => {
+    const home = new HomePage(page);
     await home.navigate();
     await home.waitForPageLoad();
     await home.navigateToCategory(categories.computersTabletsNetworkHardware);

@@ -10,51 +10,61 @@ import { urls } from '../helpers/testData';
  */
 export class HomePage extends BasePage {
   // ── ARIA ────────────────────────────────────────────────────────────────────
-  /** "Ship to" button in the global header. */
-  readonly shipToButton: Locator;
-  /** Shipping location modal overlay */
-  readonly shippingModal: Locator;
-  /** Dropdown in the shipping modal. */
-  readonly dropdown: Locator;
-  /** "Done" button in the shipping modal. */
+  // ARIA — preferred: accessible name uniquely identifies the button
+  readonly countryDropdownButton: Locator;
+  // ARIA — preferred: unique button name in the modal
   readonly modalDoneButton: Locator;
-  /** Main search submit button. */
-  readonly searchButton: Locator;
-  /** eBay logo / home link. */
+  // ARIA — preferred: unique link name in the global header
   readonly logo: Locator;
-  /** "Sign in" link in the global header. */
+  // ARIA — preferred: unique link name in the global header
   readonly signIn: Locator;
-  /** "Shop by category" dropdown trigger button. */
+  // ARIA — preferred: unique button name in the category bar
   readonly shopByCategory: Locator;
-  /** "Brand Outlet" link in the top header navigation. */
+  // ARIA — preferred: unique link name in the top navigation
   readonly brandOutletLink: Locator;
 
   // ── CSS ─────────────────────────────────────────────────────────────────────
-  /** Keyword search input — stable id, shorter than an XPath or ARIA query. */
+  // CSS — stable id, shorter than an XPath or ARIA query
   readonly searchInput: Locator;
-  /** Category navigation bar — stable id, simpler than traversing ARIA landmarks. */
+  // CSS — stable id, simpler than traversing ARIA landmarks
+  readonly searchButton: Locator;
+  // CSS — stable id, simpler than traversing ARIA landmarks
   readonly categoryNavBar: Locator;
-  /** "Shop by category" flyout panel — stable class, appears after clicking shopByCategory. */
+  // CSS — stable class, appears after clicking shopByCategory
   readonly categoryDropdownPanel: Locator;
+  // CSS — stable class scoped inside .shipto__country-list, the dropdown menu that lists countries
+  readonly countryListMenu: Locator;
+  // CSS — scoped to country list, targets the country selection button
+  readonly countryListButton: Locator;
+
+  // ── XPath ───────────────────────────────────────────────────────────────────
+  // XPath — scoped class + element traversal, more reliable than ARIA for this composite button
+  readonly shipToButton: Locator;
+  // XPath — text match to identify the modal heading uniquely
+  readonly shippingModal: Locator;
 
   constructor(page: Page) {
     super(page);
 
-    // ARIA — preferred
-    this.shipToButton = page.locator("//div[@class='gh-ship-to']/button");
-    this.shippingModal = page.locator("//span[text()='Set your shipping location']");
-    this.dropdown = page.getByRole('button', { name: 'Ship to:' });
+    // ARIA
+    this.countryDropdownButton = page.getByRole('button', { name: 'Ship to:' });
     this.modalDoneButton = page.getByRole('button', { name: 'Done' });
-    this.searchButton = page.locator("#gh-search-btn");
     this.logo = page.getByRole('link', { name: 'eBay Home' });
     this.signIn = page.getByRole('link', { name: 'Sign in' });
     this.shopByCategory = page.getByRole('button', { name: 'Shop by category' });
     this.brandOutletLink = page.getByRole('link', { name: 'Brand Outlet' });
 
-    // CSS — stable ids/classes, simpler than ARIA or XPath for these elements
+    // CSS
     this.searchInput = page.locator('input#gh-ac');
+    this.searchButton = page.locator('#gh-search-btn');
     this.categoryNavBar = page.locator('#gh-p-1');
     this.categoryDropdownPanel = page.locator('.gh-categories__main');
+    this.countryListMenu = page.locator('.shipto__country-list .menu-button__menu');
+    this.countryListButton = page.locator('.shipto__country-list button');
+
+    // XPath
+    this.shipToButton = page.locator("//div[@class='gh-ship-to']/button");
+    this.shippingModal = page.locator("//span[text()='Set your shipping location']");
   }
 
   /** Navigate to the eBay home page. */
@@ -93,19 +103,47 @@ export class HomePage extends BasePage {
     await this.shipToButton.click();
     await this.waitForLocator(this.shippingModal);
 
-    // Click the country dropdown using a broader ARIA/CSS fallback
-    await this.dropdown.click();
+    // Click the country dropdown trigger inside the modal
+    await this.countryDropdownButton.click();
 
-    // Select the target country from the list
-    const option = this.page.locator(`//div[@class='shipto__country-list']//span[@class='menu-button__menu']//span[text()='${country}']`);
-    await option.waitFor({ state: 'visible' }); // ensure the dropdown animation finished
-    await option.scrollIntoViewIfNeeded();
+    // Wait for the dropdown button to signal that the list is open
+    await this.countryDropdownButton
+      .and(this.page.locator('[aria-expanded="true"]'))
+      .waitFor({ state: 'visible' });
+
+    // Wait for the country list to fully appear before interacting with options
+    await this.countryListMenu.waitFor({ state: 'visible' });
+
+    // Select the target country from the dropdown list.
+    // click() auto-scrolls into view and waits for the element to be stable.
+    const option = this.getCountryOption(country);
+    await option.waitFor({ state: 'visible' });
     await option.click();
-    await this.page.waitForTimeout(5000);
-    // Wait for the dropdown button to update its text to the newly selected country
-    // This confirms the UI registered the click before we hit "Done"
-    await this.dropdown.filter({ hasText: country }).waitFor({ state: 'attached' });
+
+    // Wait for the dropdown list to close after selection
+    await this.countryListMenu.waitFor({ state: 'hidden' });
+
+    // Wait for the dropdown button text to update to the selected country.
+    // This confirms the UI registered the click before we hit "Done".
+    await this.countryDropdownButton.filter({ hasText: country }).waitFor({ state: 'visible' });
     await this.modalDoneButton.click();
-    await this.waitForPageLoad();
+
+    // Wait for the modal to disappear — confirms the location API round-trip completed
+    await this.shippingModal.waitFor({ state: 'hidden' });
+  }
+
+  /**
+   * Build a locator for a country option in the shipping-location dropdown.
+   * Extracted as a helper because the selector is parameterised by country name
+   * and cannot be a static readonly property.
+   *
+   * @param country - Visible text of the country option.
+   * @returns A Playwright Locator scoped to the matching country span.
+   */
+  private getCountryOption(country: string): Locator {
+    // XPath — scoped to the country list panel, matches by exact visible text
+    return this.page.locator(
+      `//div[@class='shipto__country-list']//span[@class='menu-button__menu']//span[text()='${country}']`,
+    );
   }
 }

@@ -42,3 +42,4 @@ playwright.config.ts
 rules.md
 SKILL.md
 test_output.txt
+.agents/

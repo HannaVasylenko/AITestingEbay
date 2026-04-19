@@ -5,7 +5,7 @@ import { expectedText, brands } from '../helpers/testData';
 
 test.describe('Brand Outlet — desktop', () => {
   // Run tests sequentially to avoid parallel browser timeouts, while keeping them independent
-  test.describe.configure({ mode: 'default', timeout: 60_000 });
+  test.describe.configure({ mode: 'default' });
 
   // TC-BRANDOUTLET-01
   test('should navigate to Brand Outlet page from home page', async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe('Brand Outlet — desktop', () => {
 
     // Tests run independently, so we navigate directly to the correct starting point
     await brandOutlet.navigate();
-    
+
     // Select the brand filter
     await brandOutlet.selectBrandFilter(brands.gucci);
 
@@ -62,13 +62,13 @@ test.describe('Brand Outlet — desktop', () => {
 
     // Tests run independently, so we navigate directly to the correct starting point
     await brandOutlet.navigate();
-    
+
     // Choose a standard filter so we have a consistent set of results to view
     await brandOutlet.selectBrandFilter(brands.gucci);
 
     // Switch to gallery view
     await brandOutlet.toggleView('Gallery View');
-    
+
     // Verify it applied by checking URL parameter
     await expect(page).toHaveURL(/_dmd=2/);
 
@@ -76,12 +76,12 @@ test.describe('Brand Outlet — desktop', () => {
     await brandOutlet.resultListItems.first().waitFor();
     const galleryItemsCount = await brandOutlet.resultListItems.count();
     for (let i = 0; i < galleryItemsCount; i++) {
-      await expect(brandOutlet.resultListItems.nth(i)).toHaveClass(/--gallery/); 
+      await expect(brandOutlet.resultListItems.nth(i)).toHaveClass(/--gallery/);
     }
 
     // Switch to list view
     await brandOutlet.toggleView('List View');
-    
+
     // Verify it applied
     await expect(page).toHaveURL(/_dmd=1/);
 
@@ -89,7 +89,7 @@ test.describe('Brand Outlet — desktop', () => {
     await brandOutlet.resultListItems.first().waitFor();
     const listItemsCount = await brandOutlet.resultListItems.count();
     for (let i = 0; i < listItemsCount; i++) {
-      await expect(brandOutlet.resultListItems.nth(i)).toHaveClass(/--list/); 
+      await expect(brandOutlet.resultListItems.nth(i)).toHaveClass(/--list/);
     }
   });
 });

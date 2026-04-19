@@ -28,7 +28,6 @@ docs/test-cases/desktop/            Desktop test case documentation
 docs/test-cases/mobile/             Mobile test case documentation
 playwright.config.ts                Browser projects, timeouts, reporters
 .mcp.json                           Playwright MCP server config
-.claude/                            Claude skill and workspace rules
 ```
 
 ---

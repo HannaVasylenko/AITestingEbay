@@ -65,7 +65,11 @@ export class BrandOutletPage extends BasePage {
 
     // Wait for the filtered results to load
     await this.page.waitForLoadState('domcontentloaded');
-    await this.page.waitForTimeout(2000);
+    // Instead of waiting 2000ms arbitrarily...
+    await this.page.waitForLoadState('networkidle');
+    // Or await the specific component to load!
+    await this.resultListItems.first().waitFor({ state: 'attached' });
+
   }
 
   /**
@@ -100,6 +104,9 @@ export class BrandOutletPage extends BasePage {
     // The page will trigger a reload to apply the View parameter to the URL
     await this.waitForPageLoad();
     // Allow brief time for DOM classes (--grid / --list) to settle
-    await this.page.waitForTimeout(2000);
+    // Instead of waiting 2000ms arbitrarily...
+    await this.page.waitForLoadState('networkidle');
+    // Or await the specific component to load!
+    await this.resultListItems.first().waitFor({ state: 'attached' });
   }
 }
