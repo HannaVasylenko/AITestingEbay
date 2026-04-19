@@ -1,6 +1,7 @@
 import { Page, Locator } from '@playwright/test';
 import { BasePage } from './BasePage';
-import { urls } from '../helpers/testData';
+import { urls, expectedText } from '../helpers/testData';
+import { config } from '../helpers/config';
 
 /**
  * BrandOutletPage — desktop page object for eBay Brand Outlet
@@ -18,10 +19,20 @@ export class BrandOutletPage extends BasePage {
   // ── CSS ─────────────────────────────────────────────────────────────────────
   /** The main container whose class toggles between list(--list) and grid(--grid) formats. */
   readonly dynamicResultsContainer: Locator;
-  /** The main results list container. */
-  readonly resultsList: Locator;
   /** Item titles within results. */
   readonly itemTitles: Locator;
+  /** Base locator for brand options within the dropdown */
+  readonly brandDropdownOptions: Locator;
+  /** Fallback base locator for brand options */
+  readonly fallbackBrandOptions: Locator;
+  /** View toggle menu button (List/Gallery) */
+  readonly viewMenuButton: Locator;
+  /** The options inside the View menu dropdown */
+  readonly viewOptions: Locator;
+
+  // ── XPath ───────────────────────────────────────────────────────────────────
+  /** The main results list container. */
+  readonly resultsList: Locator;
   /** Individual result list items based on user requested locator. */
   readonly resultListItems: Locator;
 
@@ -33,9 +44,18 @@ export class BrandOutletPage extends BasePage {
     // CSS — Brand filter button in the filter bar
     this.brandFilterButton = page.locator('button.filter-menu-button__button').filter({ hasText: 'Brand' });
     // CSS — results container and item titles
-    this.dynamicResultsContainer = page.locator('ul.brwrvr__item-list').first();
-    this.resultsList = page.locator('ul.brwrvr__item-cards, ul.srp-results');
+    this.dynamicResultsContainer = page.locator('ul.brwrvr__item-list');
     this.itemTitles = page.locator('h3.bsig__title__text, h3.s-item__title');
+
+    // CSS — View and Filters Menus
+    // Use stable structural classes instead of dynamic React IDs like nid-peu-4 which change every render
+    this.brandDropdownOptions = page.locator(`a.brwr__inputs__actions, a.brwr__aspect-item`);
+    this.fallbackBrandOptions = page.locator('a.brwr__aspect-item');
+    this.viewMenuButton = page.locator("button.fake-menu-button__button[aria-label^='View:']");
+    this.viewOptions = page.locator('a.fake-menu-button__item');
+
+    // XPath — Lists and items
+    this.resultsList = page.locator("//ul[contains(@class, 'brwrvr__item-results')]/li//h3");
     this.resultListItems = page.locator("//section[contains(@class, 'brw-river')]/ul/li");
   }
 
@@ -51,25 +71,13 @@ export class BrandOutletPage extends BasePage {
   async selectBrandFilter(brandName: string): Promise<void> {
     await this.brandFilterButton.click();
 
-    // The brand options are checkboxes inside the dropdown — click the one matching brandName
-    const brandOption = this.page.locator(`//span[contains(@class, 'cbx') or contains(@class, 'filter')]//ancestor::a[contains(., '${brandName}')]`).first();
-
+    // Chain a robust filter mapping exactly to the inner textual-display span that holds just the brand name string
+    const brandOption = this.brandDropdownOptions.filter({ has: this.page.locator(`span.textual-display:text-is("${brandName}")`) });
+    
     // Fallback: try a broader selector if the specific one doesn't match
-    const fallbackOption = this.page.locator(`a.brwr__aspect-item`).filter({ hasText: brandName }).first();
-
-    if (await brandOption.isVisible().catch(() => false)) {
-      await brandOption.click();
-    } else {
-      await fallbackOption.click();
-    }
-
-    // Wait for the filtered results to load
-    await this.page.waitForLoadState('domcontentloaded');
-    // Instead of waiting 2000ms arbitrarily...
-    await this.page.waitForLoadState('networkidle');
-    // Or await the specific component to load!
-    await this.resultListItems.first().waitFor({ state: 'attached' });
-
+    const fallbackOption = this.fallbackBrandOptions.filter({ hasText: brandName });
+    
+    await brandOption.click();
   }
 
   /**
@@ -77,36 +85,32 @@ export class BrandOutletPage extends BasePage {
    * @returns Array of title strings.
    */
   async getItemTitles(): Promise<string[]> {
-    await this.itemTitles.first().waitFor({ state: 'visible', timeout: 10000 });
+    //await this.resultsList.waitFor({ state: 'visible', timeout: 10000 });
 
     const rawTitles = await this.itemTitles.allTextContents();
 
     return rawTitles
       .map(t => t.trim())
-      .filter(t => t.length > 0 && !t.includes('Shop on eBay'));
+      .filter(t => t.length > 0 && !t.includes(expectedText.shopOnEbay));
   }
 
   /**
    * Toggles the result layout view between List and Gallery. 
    * @param viewType The target view label.
    */
-  async toggleView(viewType: 'List View' | 'Gallery View'): Promise<void> {
-    const viewMenuButton = this.page.locator("button.fake-menu-button__button[aria-label^='View:']").first();
-
+  async toggleView(viewType: string): Promise<void> {
     // Ensure the menu button is visible before interacting
-    await viewMenuButton.waitFor({ state: 'visible', timeout: 10000 });
-    await viewMenuButton.click();
+    await this.viewMenuButton.waitFor({ state: 'visible', timeout: config.expectTimeout });
+    await this.viewMenuButton.click();
 
     // Locate the specific active view option in the dropdown and click it
-    const viewOption = this.page.locator('a.fake-menu-button__item').filter({ hasText: viewType }).first();
-    await viewOption.click();
+    const viewOption = this.viewOptions.filter({ hasText: viewType });
 
     // The page will trigger a reload to apply the View parameter to the URL
+    await Promise.all([
+      this.page.waitForNavigation(),
+      viewOption.click()
+    ]);
     await this.waitForPageLoad();
-    // Allow brief time for DOM classes (--grid / --list) to settle
-    // Instead of waiting 2000ms arbitrarily...
-    await this.page.waitForLoadState('networkidle');
-    // Or await the specific component to load!
-    await this.resultListItems.first().waitFor({ state: 'attached' });
   }
 }

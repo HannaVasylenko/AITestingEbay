@@ -1,7 +1,14 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, devices } from '@playwright/test';
 import { HomePage } from '../pages/HomePage';
 import { BrandOutletPage } from '../pages/BrandOutletPage';
 import { expectedText, brands } from '../helpers/testData';
+import { config } from '../helpers/config';
+
+test.use({
+  ...devices['Desktop Chrome'],
+  channel: 'chrome',
+  viewport: { width: 1440, height: 900 },
+});
 
 test.describe('Brand Outlet — desktop', () => {
   // Run tests sequentially to avoid parallel browser timeouts, while keeping them independent
@@ -17,7 +24,7 @@ test.describe('Brand Outlet — desktop', () => {
     await home.waitForPageLoad();
 
     // Verify the URL contains Brand-Outlet
-    await expect(page).toHaveURL(/Brand-Outlet/);
+    await expect(page).toHaveURL(new RegExp(expectedText.brandOutletUrlPath));
     // Verify the page title
     await expect(page).toHaveTitle(expectedText.brandOutletTitle);
   });
@@ -26,34 +33,23 @@ test.describe('Brand Outlet — desktop', () => {
   test('should filter items by the Gucci brand', async ({ page }) => {
     const brandOutlet = new BrandOutletPage(page);
 
-    // Tests run independently, so we navigate directly to the correct starting point
     await brandOutlet.navigate();
-
-    // Select the brand filter
     await brandOutlet.selectBrandFilter(brands.gucci);
 
-    // Extract the titles of the results
-    const extractedTitles = await brandOutlet.getItemTitles();
-    const failedTitles: string[] = [];
+    // Wait for the results to potentially load/refresh by checking until at least one item has the brand name
+    await expect(async () => {
+      const titles = await brandOutlet.resultsList.allTextContents();
+      expect(titles.length).toBeGreaterThan(0);
+      expect(titles[0].toLowerCase()).toContain(brands.gucci.toLowerCase());
+    }).toPass({ timeout: config.expectTimeout });
 
-    // Evaluate each title
-    for (const title of extractedTitles) {
-      if (!title.toLowerCase().includes(brands.gucci.toLowerCase())) {
-        failedTitles.push(title);
-      }
+    const titles = await brandOutlet.resultsList.allTextContents();
+    console.log('Extracted titles:', titles);
+
+    expect(titles.length).toBeGreaterThan(0);
+    for (const title of titles) {
+      expect(title.toLowerCase()).toContain(brands.gucci.toLowerCase());
     }
-
-    // Attach extracted titles to the test report (always visible in test results tab)
-    await test.info().attach('Extracted titles', {
-      body: JSON.stringify(extractedTitles, null, 2),
-      contentType: 'application/json',
-    });
-
-    // Ensure we actually got some results
-    expect(extractedTitles.length).toBeGreaterThan(0);
-
-    // Expect the failed titles array to be empty, echoing the full list for visibility on failure
-    expect(failedTitles, `Full list of extracted titles:\n${JSON.stringify(extractedTitles, null, 2)}\n\nThe following items did not contain "${brands.gucci}":\n${failedTitles.join('\n')}`).toEqual([]);
   });
 
   // TC-BRANDOUTLET-03
@@ -67,29 +63,31 @@ test.describe('Brand Outlet — desktop', () => {
     await brandOutlet.selectBrandFilter(brands.gucci);
 
     // Switch to gallery view
-    await brandOutlet.toggleView('Gallery View');
+    await brandOutlet.toggleView(expectedText.galleryViewText);
 
     // Verify it applied by checking URL parameter
-    await expect(page).toHaveURL(/_dmd=2/);
+    await expect(page).toHaveURL(new RegExp(expectedText.galleryViewUrlParam));
 
     // Verify each result item contains the '--gallery' class constraint as requested
-    await brandOutlet.resultListItems.first().waitFor();
-    const galleryItemsCount = await brandOutlet.resultListItems.count();
-    for (let i = 0; i < galleryItemsCount; i++) {
-      await expect(brandOutlet.resultListItems.nth(i)).toHaveClass(/--gallery/);
+    await expect(brandOutlet.resultListItems.nth(0)).toBeVisible();
+    const galleryItems = await brandOutlet.resultListItems.all();
+    expect(galleryItems.length).toBeGreaterThan(0);
+    for (const item of galleryItems) {
+      await expect(item).toHaveClass(new RegExp(expectedText.galleryClass));
     }
 
     // Switch to list view
-    await brandOutlet.toggleView('List View');
+    await brandOutlet.toggleView(expectedText.listViewText);
 
     // Verify it applied
-    await expect(page).toHaveURL(/_dmd=1/);
+    await expect(page).toHaveURL(new RegExp(expectedText.listViewUrlParam));
 
     // Verify each result item contains the '--list' class constraint
-    await brandOutlet.resultListItems.first().waitFor();
-    const listItemsCount = await brandOutlet.resultListItems.count();
-    for (let i = 0; i < listItemsCount; i++) {
-      await expect(brandOutlet.resultListItems.nth(i)).toHaveClass(/--list/);
+    await expect(brandOutlet.resultListItems.nth(0)).toBeVisible();
+    const listItems = await brandOutlet.resultListItems.all();
+    expect(listItems.length).toBeGreaterThan(0);
+    for (const item of listItems) {
+      await expect(item).toHaveClass(new RegExp(expectedText.listClass));
     }
   });
 });

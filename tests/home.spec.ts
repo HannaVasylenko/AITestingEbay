@@ -16,6 +16,8 @@ test.use({
  * in one test does NOT skip the rest, and state doesn't leak.
  */
 test.describe('Home page — desktop', () => {
+  // Run tests sequentially to avoid parallel browser timeouts, while keeping them independent
+  test.describe.configure({ mode: 'default' });
 
   // TC-HOME-01
   test('should load the eBay home page and verify the URL', async ({ page }) => {
