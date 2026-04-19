@@ -15,12 +15,13 @@
 ## TC-SEARCH-02
 **Summary**: Verify search results sorting by lowest price.
 **Priority**: Medium
-**Preconditions**: User is on the eBay search results page (e.g. following the execution of TC-SEARCH-01).
+**Preconditions**: User is on the eBay home page.
 **Steps**:
-1. Click on the "Sort" dropdown button => The sort menu opens.
-2. Select "Price + Shipping: lowest first" from the menu => The page reloads and sorts the results.
-3. Extract all available prices from the items listed => A sequential list of numeric prices is extracted.
-4. Verify that the prices are in ascending order => Each retrieved price is less than or equal to the subsequent price.
+1. Search for "iphone 15" on the home page => Navigates to search results page.
+2. Click on the "Sort" dropdown button => The sort menu opens.
+3. Select "Price + Shipping: lowest first" from the menu => The page reloads and sorts the results.
+4. Extract all available prices from the items listed => A sequential list of numeric prices is extracted.
+5. Verify that the prices are in ascending order => Each retrieved price is less than or equal to the subsequent price.
 **Linked test**: `tests/search.spec.ts` → `'should verify items are sorted by lowest price first'`
 **Status**: Failed
 

@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { HomePage } from '../pages/HomePage';
 import { SearchResultsPage } from '../pages/SearchResultsPage';
-import { searchTerms, expectedText } from '../helpers/testData';
+import { searchTerms, expectedText, regexPatterns } from '../helpers/testData';
+
+// Pin to the correct project natively (desktop)
+test.use({ viewport: { width: 1440, height: 900 } });
 
 test.describe('Search functionality — desktop', () => {
   // Run tests one after another, but independently (failure won't skip the next test)
@@ -17,6 +20,9 @@ test.describe('Search functionality — desktop', () => {
     const titleLocators = await searchResults.itemTitles.all();
     const failedTitles: string[] = [];
     const extractedTitles: string[] = [];
+    
+    // Construct regex dynamically from testData to avoid magic strings
+    const searchRegex = new RegExp(searchTerms.iphone15.replace(/\s+/g, '\\s*'), 'i');
 
     for (const titleLoc of titleLocators) {
       // Exclude items from "Other Popular Brands" and other inline carousels.
@@ -24,13 +30,13 @@ test.describe('Search functionality — desktop', () => {
       if (isCarouselItem) continue;
 
       const text = await titleLoc.textContent() || '';
-      const title = text.replace(/Opens in a new condition|Opens in a new window or tab/g, '').trim();
+      const title = text.replace(regexPatterns.itemTitleCleanup, '').trim();
 
-      if (!title || title.includes('Shop on eBay')) continue; // Ignore ad banners
+      if (!title || title.includes(expectedText.shopOnEbay)) continue; // Ignore ad banners
 
       extractedTitles.push(title);
 
-      if (!/iphone\s*15/i.test(title)) {
+      if (!searchRegex.test(title)) {
         failedTitles.push(title);
       }
     }
@@ -41,7 +47,7 @@ test.describe('Search functionality — desktop', () => {
       contentType: 'application/json',
     });
 
-    expect(failedTitles, `Full list of extracted titles:\n${JSON.stringify(extractedTitles, null, 2)}\n\nThe following items did not contain "iphone 15":\n${failedTitles.join('\n')}`).toEqual([]);
+    expect(failedTitles, `Full list of extracted titles:\n${JSON.stringify(extractedTitles, null, 2)}\n\nThe following items did not contain "${searchTerms.iphone15}":\n${failedTitles.join('\n')}`).toEqual([]);
   });
 
   test('should verify items are sorted by lowest price first', async ({ page }) => {
