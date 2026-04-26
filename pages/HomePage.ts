@@ -100,36 +100,45 @@ export class HomePage extends BasePage {
    * @param country - The name of the country to select (e.g., "United States").
    */
   async changeShippingCountry(country: string): Promise<void> {
+    console.log(`[Step 1] Clicking shipToButton...`);
     await this.shipToButton.click();
+    console.log(`[Step 2] Waiting for shippingModal to appear...`);
     await this.waitForLocator(this.shippingModal);
 
     // Click the country dropdown trigger inside the modal
+    console.log(`[Step 3] Clicking countryDropdownButton to open country list...`);
     await this.countryDropdownButton.click();
-
-    // Wait for the dropdown button to signal that the list is open
-    await this.countryDropdownButton
-      .and(this.page.locator('[aria-expanded="true"]'))
-      .waitFor({ state: 'visible' });
 
     // Wait for the country list to fully appear before interacting with options
     await this.countryListMenu.waitFor({ state: 'visible' });
 
     // Select the target country from the dropdown list.
-    // click() auto-scrolls into view and waits for the element to be stable.
     const option = this.getCountryOption(country);
+    await option.scrollIntoViewIfNeeded();
     await option.waitFor({ state: 'visible' });
+    
+    console.log(`[Step 4] Clicking target country option: ${country}...`);
     await option.click();
 
     // Wait for the dropdown list to close after selection
+    console.log(`[Step 5] Waiting for countryListMenu to close...`);
     await this.countryListMenu.waitFor({ state: 'hidden' });
 
     // Wait for the dropdown button text to update to the selected country.
-    // This confirms the UI registered the click before we hit "Done".
+    console.log(`[Step 6] Waiting for dropdown text to update to: ${country}...`);
     await this.countryDropdownButton.filter({ hasText: country }).waitFor({ state: 'visible' });
+    
+    // Give the frontend time to load the flag icon and settle any background API calls
+    console.log(`[Step 7] Waiting for network to become idle...`);
+    await this.page.waitForLoadState('networkidle');
+    
+    console.log(`[Step 8] Clicking modalDoneButton...`);
     await this.modalDoneButton.click();
 
-    // Wait for the modal to disappear — confirms the location API round-trip completed
+    // Wait for the modal to disappear
+    console.log(`[Step 9] Waiting for shippingModal to hide completely...`);
     await this.shippingModal.waitFor({ state: 'hidden' });
+    console.log(`[Step 10] Finished changeShippingCountry logic.`);
   }
 
   /**

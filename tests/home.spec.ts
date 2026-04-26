@@ -30,6 +30,19 @@ test.describe('Home page — desktop', () => {
 
   // TC-HOME-02
   test('should change shipping location to United States', async ({ page }) => {
+    // Add logging to track API requests and responses during this test
+    page.on('request', request => {
+      if (['fetch', 'xhr'].includes(request.resourceType())) {
+        console.log(`[>> Network Request] ${request.method()} ${request.url()}`);
+      }
+    });
+    
+    page.on('response', response => {
+      if (['fetch', 'xhr'].includes(response.request().resourceType())) {
+        console.log(`[<< Network Response] ${response.status()} ${response.url()}`);
+      }
+    });
+
     const home = new HomePage(page);
     await home.navigate();
     await home.waitForPageLoad();
@@ -37,6 +50,16 @@ test.describe('Home page — desktop', () => {
 
     // eBay updates the aria-label attribute (not visible text) to reflect the selected country.
     // Extended timeout covers the async location API round-trip on slow CI.
+    
+    // DEBUG: Let's dump the physical HTML of the button to see if eBay removed the aria-label
+    try {
+      await page.waitForLoadState('domcontentloaded');
+      const buttonHtml = await home.shipToButton.evaluate(el => el.outerHTML);
+      console.log(`\n[DEBUG] Button HTML after selection:\n${buttonHtml}\n`);
+    } catch (e) {
+      console.log(`\n[DEBUG] Could not get button HTML: ${e}\n`);
+    }
+
     await expect(home.shipToButton).toHaveAttribute(
       'aria-label',
       `Ship to: ${expectedText.shippingCountry}`,
